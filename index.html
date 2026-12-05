@@ -309,6 +309,15 @@
             text-decoration: underline;
         }
 
+        .btn-admin-delete {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 0.74rem;
+            text-decoration: underline;
+        }
+
         .empty-msg {
             text-align: center;
             color: var(--text-muted);
@@ -402,9 +411,11 @@
     <script>
         const SUPABASE_PROJECT_URL = "https://hhewwvavgzgfpynnzuul.supabase.co/rest/v1/";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_w7N2TAoHf5eDDyYYd0DF3A_mUJW6zY9";
+        const ADMIN_PASSKEY = "hashmi18395";
 
         const STORAGE_KEY = 'school_lost_found_final_v1';
         const OWNER_TOKEN_KEY = 'school_lost_found_device_owner_token_v1';
+        const SAVED_ADMIN_KEY = 'school_lost_found_admin_key_v1';
         let currentFilter = 'All';
         let cachedNotices = [];
 
@@ -588,23 +599,34 @@
             }
         }
 
-        async function deleteNotice(id) {
+        async function deleteNotice(id, useAdminMode = false) {
             const target = cachedNotices.find(item => item.id === id);
-            if (!target || target.ownerToken !== myOwnerToken) {
-                alert('Sirf wahi device is card ko remove kar sakti hai jis ne isay post kiya tha.');
-                return;
+            if (!target) return;
+
+            const isOwner = Boolean(target.ownerToken && target.ownerToken === myOwnerToken);
+            let adminAttemptKey = '';
+
+            if (!isOwner || useAdminMode) {
+                let savedKey = sessionStorage.getItem(SAVED_ADMIN_KEY) || '';
+                if (!savedKey) {
+                    const entered = prompt('Sirf card banane wala ya Admin isay remove kar sakta hai. Admin Passkey enter karein:');
+                    if (!entered || !entered.trim()) return;
+                    savedKey = entered.trim();
+                }
+                adminAttemptKey = savedKey;
             }
 
-            if (!confirm('Kya aap apna yeh notice board se hatana chahte hain?')) return;
+            if (!confirm('Kya aap is notice ko board se hatana chahte hain?')) return;
 
             if (isCloudMode) {
                 try {
-                    const res = await fetch(`${restBaseUrl}/rpc/delete_notice_by_owner`, {
+                    const res = await fetch(`${restBaseUrl}/rpc/delete_notice_by_owner_or_admin`, {
                         method: 'POST',
                         headers: getHeaders(),
                         body: JSON.stringify({
                             p_id: id,
-                            p_token: myOwnerToken
+                            p_token: myOwnerToken,
+                            p_admin_key: adminAttemptKey
                         })
                     });
                     if (!res.ok) {
@@ -613,16 +635,24 @@
                     }
                     const deleted = await res.json();
                     if (!deleted) {
-                        alert('Sirf is card ko banane wala hi isay remove kar sakta hai.');
+                        sessionStorage.removeItem(SAVED_ADMIN_KEY);
+                        alert('Ghalat passkey ya permission nahi hai. Sirf card banane wala ya Admin hi remove kar sakta hai.');
                         return;
+                    }
+                    if (adminAttemptKey) {
+                        sessionStorage.setItem(SAVED_ADMIN_KEY, adminAttemptKey);
                     }
                     await fetchNotices();
                 } catch (err) {
                     alert(`Delete nahi ho saka: ${err.message}`);
                 }
             } else {
-                const updated = cachedNotices.filter(item => item.id !== id);
-                saveLocalNotices(updated);
+                if (isOwner || (adminAttemptKey && adminAttemptKey === ADMIN_PASSKEY)) {
+                    const updated = cachedNotices.filter(item => item.id !== id);
+                    saveLocalNotices(updated);
+                } else {
+                    alert('Sirf card banane wala ya Admin hi isay remove kar sakta hai.');
+                }
             }
         }
 
@@ -693,7 +723,11 @@
                         }
                         <div style="display:flex; gap:0.5rem; align-items:center;">
                             <button type="button" class="btn-share" onclick="shareNotice('${escapeHTML(item.itemName)}', '${escapeHTML(item.status)}', '${escapeHTML(item.locationArea)}', '${escapeHTML(item.postedBy)}')">WhatsApp</button>
-                            ${isMyPost ? `<button type="button" class="btn-delete" onclick="deleteNotice(${item.id})">Remove</button>` : ''}
+                            ${
+                                isMyPost
+                                    ? `<button type="button" class="btn-delete" onclick="deleteNotice(${item.id}, false)">Remove</button>`
+                                    : `<button type="button" class="btn-admin-delete" onclick="deleteNotice(${item.id}, true)">Admin Remove</button>`
+                            }
                         </div>
                     </div>
                 </div>
