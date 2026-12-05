@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Lost &amp; Found Notice Board</title>
+    <style>
+        :root {
+            --primary-navy: #0a2342;
+            --secondary-blue: #184e77;
+            --accent-gold: #d4af37;
+            --bg-light: #f4f6f9;
+            --white: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --lost-bg: #fee2e2;
+            --lost-text: #b91c1c;
+            --found-bg: #dcfce7;
+            --found-text: #15803d;
+            --border-color: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-navy), var(--secondary-blue));
+            color: var(--white);
+            padding: 1.6rem 1rem;
+            text-align: center;
+            border-bottom: 4px solid var(--accent-gold);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.8rem;
+        }
+
+        header h1 {
+            font-size: 1.7rem;
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            color: #e2e8f0;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto 3rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+            margin-bottom: 1.5rem;
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            color: var(--primary-navy);
+            margin-bottom: 1rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--primary-navy);
+            margin-bottom: 0.35rem;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.68rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--secondary-blue);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 75px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-navy);
+            color: var(--white);
+            border: none;
+            padding: 0.8rem 1.4rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-blue);
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .filter-btns {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.45rem 0.9rem;
+            border: 1px solid var(--border-color);
+            background: var(--white);
+            color: var(--text-dark);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.88rem;
+        }
+
+        .filter-btn.active {
+            background: var(--primary-navy);
+            color: var(--white);
+            border-color: var(--primary-navy);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .notices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+
+        .notice-item {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.6rem;
+        }
+
+        .notice-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tag {
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .tag-lost {
+            background: var(--lost-bg);
+            color: var(--lost-text);
+        }
+
+        .tag-found {
+            background: var(--found-bg);
+            color: var(--found-text);
+        }
+
+        .notice-date {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .notice-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--primary-navy);
+        }
+
+        .notice-meta {
+            font-size: 0.88rem;
+            color: var(--text-dark);
+        }
+
+        .notice-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+        }
+
+        .notice-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 0.5rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.82rem;
+        }
+
+        .btn-resolve {
+            background: #16a34a;
+            color: #fff;
+            border: none;
+            padding: 0.3rem 0.65rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: #dc2626;
+            cursor: pointer;
+            font-size: 0.78rem;
+            text-decoration: underline;
+        }
+
+        .resolved-badge {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #15803d;
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 1.5rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Digital Lost &amp; Found Notice Board</h1>
+        <p>Post lost or found items with location and contact details</p>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>Post a Notice</h2>
+            <form id="notice-form">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="statusType">Status</label>
+                        <select id="statusType" required>
+                            <option value="Lost">Lost Item</option>
+                            <option value="Found">Found Item</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="itemName">Item Name</label>
+                        <input type="text" id="itemName" placeholder="e.g., Geometry Box, Water Bottle, ID Card" required>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="locationArea">Location / Area</label>
+                        <input type="text" id="locationArea" placeholder="e.g., Classroom, Ground, Lab" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="postedBy">Student Name &amp; Class</label>
+                        <input type="text" id="postedBy" placeholder="e.g., Ali Raza, Class 10th-C" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactInfo">Contact Info (Optional)</label>
+                    <input type="text" id="contactInfo" placeholder="e.g., Room / Section or handle">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Short Details</label>
+                    <textarea id="description" placeholder="Color, brand, or identifying marks..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">Add to Notice Board</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Active &amp; Recent Notices</h2>
+            <div class="toolbar">
+                <div class="filter-btns">
+                    <button type="button" class="filter-btn active" data-filter="All" onclick="setFilter('All', this)">All</button>
+                    <button type="button" class="filter-btn" data-filter="Lost" onclick="setFilter('Lost', this)">Lost</button>
+                    <button type="button" class="filter-btn" data-filter="Found" onclick="setFilter('Found', this)">Found</button>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search by item or location..." oninput="renderNotices()">
+                </div>
+            </div>
+
+            <div id="notices-container" class="notices-grid"></div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 School Lost &amp; Found Notice Board
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'school_lost_found_notices_v1';
+        let currentFilter = 'All';
+
+        function loadNotices() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveNotices(items) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        }
+
+        function setFilter(filterName, btn) {
+            currentFilter = filterName;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderNotices();
+        }
+
+        document.getElementById('notice-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const entry = {
+                id: Date.now(),
+                status: document.getElementById('statusType').value,
+                itemName: document.getElementById('itemName').value.trim(),
+                locationArea: document.getElementById('locationArea').value.trim(),
+                postedBy: document.getElementById('postedBy').value.trim(),
+                contactInfo: document.getElementById('contactInfo').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                resolved: false,
+                date: new Date().toLocaleDateString()
+            };
+
+            const items = loadNotices();
+            items.unshift(entry);
+            saveNotices(items);
+
+            this.reset();
+            renderNotices();
+        });
+
+        function markResolved(id) {
+            const items = loadNotices().map(item =>
+                item.id === id ? { ...item, resolved: true } : item
+            );
+            saveNotices(items);
+            renderNotices();
+        }
+
+        function deleteNotice(id) {
+            const items = loadNotices().filter(item => item.id !== id);
+            saveNotices(items);
+            renderNotices();
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        function renderNotices() {
+            const container = document.getElementById('notices-container');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const items = loadNotices();
+
+            const filtered = items.filter(item => {
+                const matchesFilter = currentFilter === 'All' || item.status === currentFilter;
+                const matchesQuery =
+                    !query ||
+                    item.itemName.toLowerCase().includes(query) ||
+                    item.locationArea.toLowerCase().includes(query) ||
+                    item.description.toLowerCase().includes(query);
+                return matchesFilter && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-msg">Koi notice nahi mila. Upar form se naya notice add karein.</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="notice-item">
+                    <div>
+                        <div class="notice-top">
+                            <span class="tag ${item.status === 'Lost' ? 'tag-lost' : 'tag-found'}">${escapeHTML(item.status)}</span>
+                            <span class="notice-date">${escapeHTML(item.date)}</span>
+                        </div>
+                        <div class="notice-title" style="margin-top:0.5rem;">${escapeHTML(item.itemName)}</div>
+                        <div class="notice-meta"><strong>Place:</strong> ${escapeHTML(item.locationArea)}</div>
+                        <div class="notice-meta"><strong>By:</strong> ${escapeHTML(item.postedBy)}</div>
+                        ${item.contactInfo ? `<div class="notice-meta"><strong>Contact:</strong> ${escapeHTML(item.contactInfo)}</div>` : ''}
+                        ${item.description ? `<div class="notice-desc" style="margin-top:0.4rem;">${escapeHTML(item.description)}</div>` : ''}
+                    </div>
+
+                    <div class="notice-actions">
+                        ${
+                            item.resolved
+                                ? '<span class="resolved-badge">Returned / Resolved</span>'
+                                : `<button type="button" class="btn-resolve" onclick="markResolved(${item.id})">Mark Returned</button>`
+                        }
+                        <button type="button" class="btn-delete" onclick="deleteNotice(${item.id})">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderNotices();
+    </script>
+</body>
+</html>
