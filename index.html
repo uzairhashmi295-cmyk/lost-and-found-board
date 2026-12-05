@@ -17,6 +17,8 @@
             --lost-text: #b91c1c;
             --found-bg: #dcfce7;
             --found-text: #15803d;
+            --claimed-bg: #fef3c7;
+            --claimed-text: #b45309;
             --border-color: #cbd5e1;
         }
 
@@ -40,7 +42,7 @@
             text-align: center;
             border-bottom: 4px solid var(--accent-gold);
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            margin-bottom: 1.8rem;
+            margin-bottom: 1.5rem;
         }
 
         header h1 {
@@ -53,8 +55,19 @@
             font-size: 0.95rem;
         }
 
+        .sync-status {
+            display: inline-block;
+            margin-top: 0.6rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.15);
+            color: #f8fafc;
+        }
+
         .container {
-            max-width: 900px;
+            max-width: 920px;
             margin: 0 auto 3rem auto;
             padding: 0 1rem;
         }
@@ -110,14 +123,14 @@
 
         textarea {
             resize: vertical;
-            min-height: 75px;
+            min-height: 70px;
         }
 
         .btn-primary {
             background-color: var(--primary-navy);
             color: var(--white);
             border: none;
-            padding: 0.8rem 1.4rem;
+            padding: 0.85rem 1.4rem;
             border-radius: 6px;
             font-size: 1rem;
             font-weight: 600;
@@ -140,7 +153,8 @@
 
         .filter-btns {
             display: flex;
-            gap: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.45rem;
         }
 
         .filter-btn {
@@ -151,7 +165,7 @@
             border-radius: 6px;
             cursor: pointer;
             font-weight: 600;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
         }
 
         .filter-btn.active {
@@ -167,7 +181,7 @@
 
         .notices-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
             gap: 1rem;
         }
 
@@ -179,7 +193,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 0.6rem;
+            gap: 0.7rem;
         }
 
         .notice-top {
@@ -192,7 +206,7 @@
         .tag {
             padding: 0.2rem 0.55rem;
             border-radius: 4px;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 700;
             text-transform: uppercase;
         }
@@ -213,7 +227,7 @@
         }
 
         .notice-title {
-            font-size: 1.05rem;
+            font-size: 1.08rem;
             font-weight: 700;
             color: var(--primary-navy);
         }
@@ -224,26 +238,53 @@
         }
 
         .notice-desc {
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             color: var(--text-muted);
             white-space: pre-wrap;
         }
 
-        .notice-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-top: 0.5rem;
-            border-top: 1px solid #e2e8f0;
-            font-size: 0.82rem;
+        .claim-box {
+            background: var(--claimed-bg);
+            color: var(--claimed-text);
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            padding: 0.55rem 0.7rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            margin-top: 0.4rem;
         }
 
-        .btn-resolve {
+        .notice-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 0.6rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .btn-claim {
             background: #16a34a;
             color: #fff;
             border: none;
-            padding: 0.3rem 0.65rem;
-            border-radius: 4px;
+            padding: 0.35rem 0.7rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .btn-claim:hover {
+            background: #15803d;
+        }
+
+        .btn-share {
+            background: #0284c7;
+            color: #fff;
+            border: none;
+            padding: 0.35rem 0.65rem;
+            border-radius: 5px;
             cursor: pointer;
             font-size: 0.78rem;
             font-weight: 600;
@@ -258,16 +299,11 @@
             text-decoration: underline;
         }
 
-        .resolved-badge {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: #15803d;
-        }
-
         .empty-msg {
             text-align: center;
             color: var(--text-muted);
             padding: 1.5rem;
+            grid-column: 1 / -1;
         }
 
         footer {
@@ -282,7 +318,8 @@
 
     <header>
         <h1>Digital Lost &amp; Found Notice Board</h1>
-        <p>Post lost or found items with location and contact details</p>
+        <p>Post lost or found items &amp; claim matched items instantly</p>
+        <div id="syncStatus" class="sync-status">Checking mode...</div>
     </header>
 
     <div class="container">
@@ -293,53 +330,54 @@
                     <div class="form-group">
                         <label for="statusType">Status</label>
                         <select id="statusType" required>
-                            <option value="Lost">Lost Item</option>
-                            <option value="Found">Found Item</option>
+                            <option value="Lost">Lost Item (Meri Cheez Gum Hui Hai)</option>
+                            <option value="Found">Found Item (Mujhe Cheez Mili Hai)</option>
                         </select>
                     </div>
 
                     <div class="form-group">
                         <label for="itemName">Item Name</label>
-                        <input type="text" id="itemName" placeholder="e.g., Geometry Box, Water Bottle, ID Card" required>
+                        <input type="text" id="itemName" placeholder="e.g., Blue Water Bottle, Geometry Box, ID Card" required>
                     </div>
                 </div>
 
                 <div class="grid-2">
                     <div class="form-group">
                         <label for="locationArea">Location / Area</label>
-                        <input type="text" id="locationArea" placeholder="e.g., Classroom, Ground, Lab" required>
+                        <input type="text" id="locationArea" placeholder="e.g., Class 10th-C, Basketball Court, Canteen" required>
                     </div>
 
                     <div class="form-group">
                         <label for="postedBy">Student Name &amp; Class</label>
-                        <input type="text" id="postedBy" placeholder="e.g., Ali Raza, Class 10th-C" required>
+                        <input type="text" id="postedBy" placeholder="e.g., Uzair Hashmi, Class 10th-C" required>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="contactInfo">Contact Info (Optional)</label>
-                    <input type="text" id="contactInfo" placeholder="e.g., Room / Section or handle">
+                    <label for="contactInfo">Contact / Where to Meet</label>
+                    <input type="text" id="contactInfo" placeholder="e.g., Meet in Class 10th-C during break" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="description">Short Details</label>
-                    <textarea id="description" placeholder="Color, brand, or identifying marks..."></textarea>
+                    <label for="description">Short Details (Color, Brand, Marks)</label>
+                    <textarea id="description" placeholder="e.g., Dark blue steel bottle with a black cap..."></textarea>
                 </div>
 
-                <button type="submit" class="btn-primary">Add to Notice Board</button>
+                <button type="submit" id="submitBtn" class="btn-primary">Add to Notice Board</button>
             </form>
         </div>
 
         <div class="card">
-            <h2>Active &amp; Recent Notices</h2>
+            <h2>Active &amp; Matched Notices</h2>
             <div class="toolbar">
                 <div class="filter-btns">
-                    <button type="button" class="filter-btn active" data-filter="All" onclick="setFilter('All', this)">All</button>
-                    <button type="button" class="filter-btn" data-filter="Lost" onclick="setFilter('Lost', this)">Lost</button>
-                    <button type="button" class="filter-btn" data-filter="Found" onclick="setFilter('Found', this)">Found</button>
+                    <button type="button" class="filter-btn active" onclick="setFilter('All', this)">All</button>
+                    <button type="button" class="filter-btn" onclick="setFilter('Lost', this)">Lost</button>
+                    <button type="button" class="filter-btn" onclick="setFilter('Found', this)">Found</button>
+                    <button type="button" class="filter-btn" onclick="setFilter('Matched', this)">Matched / Claimed</button>
                 </div>
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="Search by item or location..." oninput="renderNotices()">
+                    <input type="text" id="searchInput" placeholder="Search by item, class, or location..." oninput="renderNotices()">
                 </div>
             </div>
 
@@ -348,24 +386,62 @@
     </div>
 
     <footer>
-        &copy; 2026 School Lost &amp; Found Notice Board
+        &copy; 2026 Digital Lost &amp; Found Notice Board
     </footer>
 
     <script>
-        const STORAGE_KEY = 'school_lost_found_notices_v1';
-        let currentFilter = 'All';
+        // ============================================================
+        // OPTIONAL CLOUD SYNC (FIREBASE REALTIME DATABASE URL)
+        // Agar aap chahte hain ke sab phones par live sync ho, toh apna
+        // Firebase Realtime Database URL neeche quotes mein paste karein:
+        // Misal: "https://my-school-board-default-rtdb.firebaseio.com"
+        // Khali ("") rehne par yeh local device storage mein chalega.
+        // ============================================================
+        const FIREBASE_DB_URL = "";
 
-        function loadNotices() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                return [];
-            }
+        const STORAGE_KEY = 'school_lost_found_final_v1';
+        let currentFilter = 'All';
+        let cachedNotices = [];
+
+        const isCloudMode = FIREBASE_DB_URL.trim().startsWith('https://');
+        const cleanDbUrl = FIREBASE_DB_URL.trim().replace(/\/+$/, '');
+
+        function updateSyncBadge(text) {
+            document.getElementById('syncStatus').textContent = text;
         }
 
-        function saveNotices(items) {
+        async function fetchNotices() {
+            if (isCloudMode) {
+                try {
+                    const res = await fetch(`${cleanDbUrl}/notices.json`);
+                    const data = await res.json();
+                    if (!data) {
+                        cachedNotices = [];
+                    } else {
+                        cachedNotices = Object.keys(data)
+                            .map(key => ({ firebaseKey: key, ...data[key] }))
+                            .sort((a, b) => (b.id || 0) - (a.id || 0));
+                    }
+                    updateSyncBadge('Live Shared Cloud Board (All Devices Connected)');
+                } catch (err) {
+                    updateSyncBadge('Cloud Connection Error — Check Firebase Rules');
+                }
+            } else {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    cachedNotices = raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    cachedNotices = [];
+                }
+                updateSyncBadge('Local Device Mode (Single Browser)');
+            }
+            renderNotices();
+        }
+
+        function saveLocalNotices(items) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            cachedNotices = items;
+            renderNotices();
         }
 
         function setFilter(filterName, btn) {
@@ -375,8 +451,11 @@
             renderNotices();
         }
 
-        document.getElementById('notice-form').addEventListener('submit', function(e) {
+        document.getElementById('notice-form').addEventListener('submit', async function(e) {
             e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Posting...';
 
             const entry = {
                 id: Date.now(),
@@ -386,30 +465,77 @@
                 postedBy: document.getElementById('postedBy').value.trim(),
                 contactInfo: document.getElementById('contactInfo').value.trim(),
                 description: document.getElementById('description').value.trim(),
-                resolved: false,
+                claimedBy: '',
                 date: new Date().toLocaleDateString()
             };
 
-            const items = loadNotices();
-            items.unshift(entry);
-            saveNotices(items);
+            if (isCloudMode) {
+                try {
+                    await fetch(`${cleanDbUrl}/notices.json`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(entry)
+                    });
+                    await fetchNotices();
+                } catch (err) {
+                    alert('Cloud par post nahi ho saka. Internet ya Firebase rules check karein.');
+                }
+            } else {
+                const items = [entry, ...cachedNotices];
+                saveLocalNotices(items);
+            }
 
             this.reset();
-            renderNotices();
+            btn.disabled = false;
+            btn.textContent = 'Add to Notice Board';
         });
 
-        function markResolved(id) {
-            const items = loadNotices().map(item =>
-                item.id === id ? { ...item, resolved: true } : item
-            );
-            saveNotices(items);
-            renderNotices();
+        async function claimItem(id, firebaseKey, currentStatus) {
+            const promptText = currentStatus === 'Lost'
+                ? 'Aap ko yeh cheez mili hai! Apna Naam, Class aur kahan milein likhein:'
+                : 'Yeh cheez aap ki hai! Apna Naam, Class aur contact likhein:';
+
+            const responder = prompt(promptText);
+            if (!responder || !responder.trim()) return;
+
+            const claimText = currentStatus === 'Lost'
+                ? `Found by: ${responder.trim()}`
+                : `Claimed by Owner: ${responder.trim()}`;
+
+            if (isCloudMode && firebaseKey) {
+                await fetch(`${cleanDbUrl}/notices/${firebaseKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ claimedBy: claimText })
+                });
+                await fetchNotices();
+            } else {
+                const updated = cachedNotices.map(item =>
+                    item.id === id ? { ...item, claimedBy: claimText } : item
+                );
+                saveLocalNotices(updated);
+            }
         }
 
-        function deleteNotice(id) {
-            const items = loadNotices().filter(item => item.id !== id);
-            saveNotices(items);
-            renderNotices();
+        async function deleteNotice(id, firebaseKey) {
+            if (!confirm('Kya aap is notice ko board se hatana chahte hain?')) return;
+
+            if (isCloudMode && firebaseKey) {
+                await fetch(`${cleanDbUrl}/notices/${firebaseKey}.json`, {
+                    method: 'DELETE'
+                });
+                await fetchNotices();
+            } else {
+                const updated = cachedNotices.filter(item => item.id !== id);
+                saveLocalNotices(updated);
+            }
+        }
+
+        function shareNotice(itemName, status, locationArea, postedBy) {
+            const pageUrl = window.location.href;
+            const msg = `*${status.toUpperCase()} ITEM:* ${itemName}\n*Place:* ${locationArea}\n*Posted by:* ${postedBy}\nCheck / Claim here: ${pageUrl}`;
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(waUrl, '_blank');
         }
 
         function escapeHTML(str) {
@@ -421,15 +547,21 @@
         function renderNotices() {
             const container = document.getElementById('notices-container');
             const query = document.getElementById('searchInput').value.trim().toLowerCase();
-            const items = loadNotices();
 
-            const filtered = items.filter(item => {
-                const matchesFilter = currentFilter === 'All' || item.status === currentFilter;
+            const filtered = cachedNotices.filter(item => {
+                const isClaimed = Boolean(item.claimedBy);
+                const matchesFilter =
+                    currentFilter === 'All' ||
+                    (currentFilter === 'Matched' && isClaimed) ||
+                    (currentFilter === item.status && !isClaimed);
+
                 const matchesQuery =
                     !query ||
-                    item.itemName.toLowerCase().includes(query) ||
-                    item.locationArea.toLowerCase().includes(query) ||
-                    item.description.toLowerCase().includes(query);
+                    (item.itemName || '').toLowerCase().includes(query) ||
+                    (item.locationArea || '').toLowerCase().includes(query) ||
+                    (item.postedBy || '').toLowerCase().includes(query) ||
+                    (item.description || '').toLowerCase().includes(query);
+
                 return matchesFilter && matchesQuery;
             });
 
@@ -449,22 +581,29 @@
                         <div class="notice-meta"><strong>Place:</strong> ${escapeHTML(item.locationArea)}</div>
                         <div class="notice-meta"><strong>By:</strong> ${escapeHTML(item.postedBy)}</div>
                         ${item.contactInfo ? `<div class="notice-meta"><strong>Contact:</strong> ${escapeHTML(item.contactInfo)}</div>` : ''}
-                        ${item.description ? `<div class="notice-desc" style="margin-top:0.4rem;">${escapeHTML(item.description)}</div>` : ''}
+                        ${item.description ? `<div class="notice-desc" style="margin-top:0.35rem;">${escapeHTML(item.description)}</div>` : ''}
+                        ${item.claimedBy ? `<div class="claim-box">${escapeHTML(item.claimedBy)}</div>` : ''}
                     </div>
 
                     <div class="notice-actions">
                         ${
-                            item.resolved
-                                ? '<span class="resolved-badge">Returned / Resolved</span>'
-                                : `<button type="button" class="btn-resolve" onclick="markResolved(${item.id})">Mark Returned</button>`
+                            !item.claimedBy
+                                ? `<button type="button" class="btn-claim" onclick="claimItem(${item.id}, '${item.firebaseKey || ''}', '${escapeHTML(item.status)}')">${item.status === 'Lost' ? 'I Found This' : 'This is Mine'}</button>`
+                                : '<span></span>'
                         }
-                        <button type="button" class="btn-delete" onclick="deleteNotice(${item.id})">Remove</button>
+                        <div style="display:flex; gap:0.5rem; align-items:center;">
+                            <button type="button" class="btn-share" onclick="shareNotice('${escapeHTML(item.itemName)}', '${escapeHTML(item.status)}', '${escapeHTML(item.locationArea)}', '${escapeHTML(item.postedBy)}')">WhatsApp</button>
+                            <button type="button" class="btn-delete" onclick="deleteNotice(${item.id}, '${item.firebaseKey || ''}')">Remove</button>
+                        </div>
                     </div>
                 </div>
             `).join('');
         }
 
-        renderNotices();
+        fetchNotices();
+        if (isCloudMode) {
+            setInterval(fetchNotices, 8000);
+        }
     </script>
 </body>
 </html>
