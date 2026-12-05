@@ -349,13 +349,13 @@
 
                     <div class="form-group">
                         <label for="postedBy">Student Name &amp; Class</label>
-                        <input type="text" id="postedBy" placeholder="e.g., Uzair Hashmi, Class 10th-C" required>
+                        <input type="text" id="postedBy" placeholder="e.g., Class 10th-C" required>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="contactInfo">Contact / Where to Meet</label>
-                    <input type="text" id="contactInfo" placeholder="e.g., Meet in Class 10th-C during break" required>
+                    <label for="contactInfo">Where to Meet / Hand Over</label>
+                    <input type="text" id="contactInfo" placeholder="e.g., Meet in Class 10th-C during break (avoid personal phone/address)" required>
                 </div>
 
                 <div class="form-group">
@@ -390,21 +390,29 @@
     </footer>
 
     <script>
-        const SUPABASE_URL = "https://hhewvavgzgfpynnzuul.supabase.co";
-        const SUPABASE_ANON_KEY = "sb_publishable_w7N2TAoHf5eDDyYYd0DF3A_mUJW6";
+        const SUPABASE_PROJECT_URL = "https://hhewwvavgzgfpynnzuul.supabase.co/rest/v1/";
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_w7N2TAoHf5eDDyYYd0DF3A_mUJW6zY9";
 
         const STORAGE_KEY = 'school_lost_found_final_v1';
         let currentFilter = 'All';
         let cachedNotices = [];
 
-        const cleanSupabaseUrl = SUPABASE_URL.trim().replace(/\/+$/, '');
-        const isCloudMode = cleanSupabaseUrl.startsWith('https://') && SUPABASE_ANON_KEY.trim().length > 10;
+        function getRestBaseUrl() {
+            const trimmed = SUPABASE_PROJECT_URL.trim().replace(/\/+$/, '');
+            if (trimmed.endsWith('/rest/v1')) {
+                return trimmed;
+            }
+            return `${trimmed}/rest/v1`;
+        }
 
-        function getHeaders() {
+        const restBaseUrl = getRestBaseUrl();
+        const isCloudMode = restBaseUrl.startsWith('https://') && SUPABASE_PUBLISHABLE_KEY.trim().startsWith('sb_publishable_');
+
+        function getHeaders(extra = {}) {
             return {
                 'Content-Type': 'application/json',
-                'apikey': SUPABASE_ANON_KEY.trim(),
-                'Authorization': `Bearer ${SUPABASE_ANON_KEY.trim()}`
+                'apikey': SUPABASE_PUBLISHABLE_KEY.trim(),
+                ...extra
             };
         }
 
@@ -429,17 +437,19 @@
         async function fetchNotices() {
             if (isCloudMode) {
                 try {
-                    const res = await fetch(`${cleanSupabaseUrl}/rest/v1/notices?select=*&order=id.desc`, {
+                    const res = await fetch(`${restBaseUrl}/notices?select=*&order=id.desc`, {
+                        method: 'GET',
                         headers: getHeaders()
                     });
                     if (!res.ok) {
-                        throw new Error(`HTTP ${res.status}`);
+                        const errText = await res.text();
+                        throw new Error(`HTTP ${res.status}: ${errText || 'Check table & RLS'}`);
                     }
                     const rows = await res.json();
                     cachedNotices = Array.isArray(rows) ? rows.map(mapRowToNotice) : [];
                     updateSyncBadge('Live Shared Cloud Board (All Devices Synced)');
                 } catch (err) {
-                    updateSyncBadge('Cloud Sync Error — Check SQL Table / RLS Policies');
+                    updateSyncBadge(`Cloud Sync Error — ${err.message}`);
                 }
             } else {
                 try {
@@ -486,12 +496,9 @@
 
             if (isCloudMode) {
                 try {
-                    const res = await fetch(`${cleanSupabaseUrl}/rest/v1/notices`, {
+                    const res = await fetch(`${restBaseUrl}/notices`, {
                         method: 'POST',
-                        headers: {
-                            ...getHeaders(),
-                            'Prefer': 'return=representation'
-                        },
+                        headers: getHeaders({ 'Prefer': 'return=representation' }),
                         body: JSON.stringify({
                             id: entry.id,
                             status: entry.status,
@@ -505,11 +512,12 @@
                         })
                     });
                     if (!res.ok) {
-                        throw new Error(`HTTP ${res.status}`);
+                        const errText = await res.text();
+                        throw new Error(`HTTP ${res.status}: ${errText}`);
                     }
                     await fetchNotices();
                 } catch (err) {
-                    alert('Cloud par post nahi ho saka. Supabase table ya policies check karein.');
+                    alert(`Cloud par post nahi ho saka: ${err.message}`);
                 }
             } else {
                 const items = [entry, ...cachedNotices];
@@ -523,8 +531,8 @@
 
         async function claimItem(id, currentStatus) {
             const promptText = currentStatus === 'Lost'
-                ? 'Aap ko yeh cheez mili hai! Apna Naam, Class aur kahan milein likhein:'
-                : 'Yeh cheez aap ki hai! Apna Naam, Class aur contact likhein:';
+                ? 'Aap ko yeh cheez mili hai! Apni Class aur milne ki jagah likhein (personal phone/address na likhein):'
+                : 'Yeh cheez aap ki hai! Apni Class aur milne ki jagah likhein (personal phone/address na likhein):';
 
             const responder = prompt(promptText);
             if (!responder || !responder.trim()) return;
@@ -534,12 +542,19 @@
                 : `Claimed by Owner: ${responder.trim()}`;
 
             if (isCloudMode) {
-                await fetch(`${cleanSupabaseUrl}/rest/v1/notices?id=eq.${id}`, {
-                    method: 'PATCH',
-                    headers: getHeaders(),
-                    body: JSON.stringify({ claimed_by: claimText })
-                });
-                await fetchNotices();
+                try {
+                    const res = await fetch(`${restBaseUrl}/notices?id=eq.${id}`, {
+                        method: 'PATCH',
+                        headers: getHeaders({ 'Prefer': 'return=representation' }),
+                        body: JSON.stringify({ claimed_by: claimText })
+                    });
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    await fetchNotices();
+                } catch (err) {
+                    alert(`Update nahi ho saka: ${err.message}`);
+                }
             } else {
                 const updated = cachedNotices.map(item =>
                     item.id === id ? { ...item, claimedBy: claimText } : item
@@ -552,11 +567,18 @@
             if (!confirm('Kya aap is notice ko board se hatana chahte hain?')) return;
 
             if (isCloudMode) {
-                await fetch(`${cleanSupabaseUrl}/rest/v1/notices?id=eq.${id}`, {
-                    method: 'DELETE',
-                    headers: getHeaders()
-                });
-                await fetchNotices();
+                try {
+                    const res = await fetch(`${restBaseUrl}/notices?id=eq.${id}`, {
+                        method: 'DELETE',
+                        headers: getHeaders()
+                    });
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+                    await fetchNotices();
+                } catch (err) {
+                    alert(`Delete nahi ho saka: ${err.message}`);
+                }
             } else {
                 const updated = cachedNotices.filter(item => item.id !== id);
                 saveLocalNotices(updated);
@@ -612,7 +634,7 @@
                         <div class="notice-title" style="margin-top:0.5rem;">${escapeHTML(item.itemName)}</div>
                         <div class="notice-meta"><strong>Place:</strong> ${escapeHTML(item.locationArea)}</div>
                         <div class="notice-meta"><strong>By:</strong> ${escapeHTML(item.postedBy)}</div>
-                        ${item.contactInfo ? `<div class="notice-meta"><strong>Contact:</strong> ${escapeHTML(item.contactInfo)}</div>` : ''}
+                        ${item.contactInfo ? `<div class="notice-meta"><strong>Meet / Handover:</strong> ${escapeHTML(item.contactInfo)}</div>` : ''}
                         ${item.description ? `<div class="notice-desc" style="margin-top:0.35rem;">${escapeHTML(item.description)}</div>` : ''}
                         ${item.claimedBy ? `<div class="claim-box">${escapeHTML(item.claimedBy)}</div>` : ''}
                     </div>
