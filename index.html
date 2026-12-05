@@ -390,41 +390,56 @@
     </footer>
 
     <script>
-        // ============================================================
-        // OPTIONAL CLOUD SYNC (FIREBASE REALTIME DATABASE URL)
-        // Agar aap chahte hain ke sab phones par live sync ho, toh apna
-        // Firebase Realtime Database URL neeche quotes mein paste karein:
-        // Misal: "https://my-school-board-default-rtdb.firebaseio.com"
-        // Khali ("") rehne par yeh local device storage mein chalega.
-        // ============================================================
-        const FIREBASE_DB_URL = "";
+        const SUPABASE_URL = "https://hhewvavgzgfpynnzuul.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_w7N2TAoHf5eDDyYYd0DF3A_mUJW6";
 
         const STORAGE_KEY = 'school_lost_found_final_v1';
         let currentFilter = 'All';
         let cachedNotices = [];
 
-        const isCloudMode = FIREBASE_DB_URL.trim().startsWith('https://');
-        const cleanDbUrl = FIREBASE_DB_URL.trim().replace(/\/+$/, '');
+        const cleanSupabaseUrl = SUPABASE_URL.trim().replace(/\/+$/, '');
+        const isCloudMode = cleanSupabaseUrl.startsWith('https://') && SUPABASE_ANON_KEY.trim().length > 10;
+
+        function getHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_ANON_KEY.trim(),
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY.trim()}`
+            };
+        }
 
         function updateSyncBadge(text) {
             document.getElementById('syncStatus').textContent = text;
         }
 
+        function mapRowToNotice(row) {
+            return {
+                id: Number(row.id),
+                status: row.status,
+                itemName: row.item_name,
+                locationArea: row.location_area,
+                postedBy: row.posted_by,
+                contactInfo: row.contact_info,
+                description: row.description || '',
+                claimedBy: row.claimed_by || '',
+                date: row.created_date || ''
+            };
+        }
+
         async function fetchNotices() {
             if (isCloudMode) {
                 try {
-                    const res = await fetch(`${cleanDbUrl}/notices.json`);
-                    const data = await res.json();
-                    if (!data) {
-                        cachedNotices = [];
-                    } else {
-                        cachedNotices = Object.keys(data)
-                            .map(key => ({ firebaseKey: key, ...data[key] }))
-                            .sort((a, b) => (b.id || 0) - (a.id || 0));
+                    const res = await fetch(`${cleanSupabaseUrl}/rest/v1/notices?select=*&order=id.desc`, {
+                        headers: getHeaders()
+                    });
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
                     }
-                    updateSyncBadge('Live Shared Cloud Board (All Devices Connected)');
+                    const rows = await res.json();
+                    cachedNotices = Array.isArray(rows) ? rows.map(mapRowToNotice) : [];
+                    updateSyncBadge('Live Shared Cloud Board (All Devices Synced)');
                 } catch (err) {
-                    updateSyncBadge('Cloud Connection Error — Check Firebase Rules');
+                    updateSyncBadge('Cloud Sync Error — Check SQL Table / RLS Policies');
                 }
             } else {
                 try {
@@ -471,14 +486,30 @@
 
             if (isCloudMode) {
                 try {
-                    await fetch(`${cleanDbUrl}/notices.json`, {
+                    const res = await fetch(`${cleanSupabaseUrl}/rest/v1/notices`, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(entry)
+                        headers: {
+                            ...getHeaders(),
+                            'Prefer': 'return=representation'
+                        },
+                        body: JSON.stringify({
+                            id: entry.id,
+                            status: entry.status,
+                            item_name: entry.itemName,
+                            location_area: entry.locationArea,
+                            posted_by: entry.postedBy,
+                            contact_info: entry.contactInfo,
+                            description: entry.description,
+                            claimed_by: entry.claimedBy,
+                            created_date: entry.date
+                        })
                     });
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
                     await fetchNotices();
                 } catch (err) {
-                    alert('Cloud par post nahi ho saka. Internet ya Firebase rules check karein.');
+                    alert('Cloud par post nahi ho saka. Supabase table ya policies check karein.');
                 }
             } else {
                 const items = [entry, ...cachedNotices];
@@ -490,7 +521,7 @@
             btn.textContent = 'Add to Notice Board';
         });
 
-        async function claimItem(id, firebaseKey, currentStatus) {
+        async function claimItem(id, currentStatus) {
             const promptText = currentStatus === 'Lost'
                 ? 'Aap ko yeh cheez mili hai! Apna Naam, Class aur kahan milein likhein:'
                 : 'Yeh cheez aap ki hai! Apna Naam, Class aur contact likhein:';
@@ -502,11 +533,11 @@
                 ? `Found by: ${responder.trim()}`
                 : `Claimed by Owner: ${responder.trim()}`;
 
-            if (isCloudMode && firebaseKey) {
-                await fetch(`${cleanDbUrl}/notices/${firebaseKey}.json`, {
+            if (isCloudMode) {
+                await fetch(`${cleanSupabaseUrl}/rest/v1/notices?id=eq.${id}`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ claimedBy: claimText })
+                    headers: getHeaders(),
+                    body: JSON.stringify({ claimed_by: claimText })
                 });
                 await fetchNotices();
             } else {
@@ -517,12 +548,13 @@
             }
         }
 
-        async function deleteNotice(id, firebaseKey) {
+        async function deleteNotice(id) {
             if (!confirm('Kya aap is notice ko board se hatana chahte hain?')) return;
 
-            if (isCloudMode && firebaseKey) {
-                await fetch(`${cleanDbUrl}/notices/${firebaseKey}.json`, {
-                    method: 'DELETE'
+            if (isCloudMode) {
+                await fetch(`${cleanSupabaseUrl}/rest/v1/notices?id=eq.${id}`, {
+                    method: 'DELETE',
+                    headers: getHeaders()
                 });
                 await fetchNotices();
             } else {
@@ -588,12 +620,12 @@
                     <div class="notice-actions">
                         ${
                             !item.claimedBy
-                                ? `<button type="button" class="btn-claim" onclick="claimItem(${item.id}, '${item.firebaseKey || ''}', '${escapeHTML(item.status)}')">${item.status === 'Lost' ? 'I Found This' : 'This is Mine'}</button>`
+                                ? `<button type="button" class="btn-claim" onclick="claimItem(${item.id}, '${escapeHTML(item.status)}')">${item.status === 'Lost' ? 'I Found This' : 'This is Mine'}</button>`
                                 : '<span></span>'
                         }
                         <div style="display:flex; gap:0.5rem; align-items:center;">
                             <button type="button" class="btn-share" onclick="shareNotice('${escapeHTML(item.itemName)}', '${escapeHTML(item.status)}', '${escapeHTML(item.locationArea)}', '${escapeHTML(item.postedBy)}')">WhatsApp</button>
-                            <button type="button" class="btn-delete" onclick="deleteNotice(${item.id}, '${item.firebaseKey || ''}')">Remove</button>
+                            <button type="button" class="btn-delete" onclick="deleteNotice(${item.id})">Remove</button>
                         </div>
                     </div>
                 </div>
